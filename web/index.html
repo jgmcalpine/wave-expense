@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A Wavelength Signet demo for temporary, application-enforced software-agent expense cards."
+    />
+    <title>Wavelength · Agent Expense Cards</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="noise"></div>
+    <header class="topbar">
+      <a class="brand" href="#treasury" aria-label="Treasury home">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span><strong>Wavelength</strong><small>Agent expense cards</small></span>
+      </a>
+      <nav aria-label="Primary">
+        <button class="nav-link active" data-view="treasury">Treasury</button>
+        <button class="nav-link" data-view="xray">Under the hood</button>
+        <button class="nav-link" data-view="questions">Questions</button>
+      </nav>
+      <div class="network-pill" id="network-pill"><i></i><span>CONNECTING</span></div>
+    </header>
+
+    <main>
+      <section class="owner-lock" id="owner-lock" hidden>
+        <div>
+          <p class="eyebrow">Owner control plane</p>
+          <h1>Unlock the treasury view</h1>
+          <p>
+            Paste the local owner token stored at <code>data/&lt;network&gt;/gateway/owner-token</code>.
+            It stays in this browser tab and is never sent to agent routes.
+          </p>
+        </div>
+        <form id="owner-form">
+          <label>Owner token<input id="owner-token" type="password" autocomplete="off" required /></label>
+          <button class="button primary" type="submit">Open dashboard <span>→</span></button>
+        </form>
+      </section>
+
+      <section class="view" id="view-treasury">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">One treasury · narrow agent authority</p>
+            <h1>Corporate expense cards,<br /><em>for software.</em></h1>
+          </div>
+          <p class="hero-copy">
+            Agents can pay ordinary Lightning invoices from an owner-controlled,
+            Ark-backed wallet—without receiving its seed, password, macaroon, or exit authority.
+          </p>
+        </div>
+
+        <div class="honesty-banner">
+          <span class="honesty-icon">i</span>
+          <p><strong>Application-enforced delegation.</strong> A card does not own a VTXO. Bitcoin remains in the Wavelength wallet; this gateway reserves and revokes accounting authority above it.</p>
+          <button class="text-button" data-view="xray">See the boundary →</button>
+        </div>
+
+        <section class="treasury-panel panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">Wavelength treasury</p><h2>Owner-controlled Bitcoin</h2></div>
+            <div class="live-indicator"><i></i> LIVE WALLET DATA</div>
+          </div>
+          <div class="metrics" id="treasury-metrics">
+            <div class="metric skeleton"></div><div class="metric skeleton"></div>
+            <div class="metric skeleton"></div><div class="metric skeleton"></div>
+          </div>
+          <div class="allocation-track" aria-label="Treasury allocation">
+            <div class="allocation delegated" id="allocation-delegated"></div>
+            <div class="allocation pending" id="allocation-pending"></div>
+          </div>
+          <div class="allocation-key"><span><i class="key-free"></i>Unallocated</span><span><i class="key-delegated"></i>Delegated</span><span><i class="key-pending"></i>Pending</span></div>
+        </section>
+
+        <div class="section-heading">
+          <div><p class="eyebrow">Delegation gateway</p><h2>Agent cards</h2></div>
+          <button class="button primary" id="new-card-button">+ New agent card</button>
+        </div>
+        <div class="cards-grid" id="cards-grid"></div>
+        <div class="empty-state" id="cards-empty" hidden>
+          <div class="empty-orbit"><span>W</span></div>
+          <h3>No agent authority yet</h3>
+          <p>Create a temporary card. Its raw token is shown once; only a hash is stored.</p>
+          <button class="button primary" id="empty-new-card">Create the first card</button>
+        </div>
+      </section>
+
+      <section class="view" id="view-xray" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">X-ray mode · owner only</p><h1>Under the hood</h1></div>
+          <p>Wavelength makes an Ark/VTXO-backed wallet usable with ordinary Lightning recipients. Cards remain an application layer.</p>
+        </div>
+        <div class="flow-panel panel">
+          <div class="flow-step"><span>01</span><i class="owner-glyph">◇</i><strong>Owner-controlled keys</strong><small>Agent never receives them</small></div>
+          <b>→</b>
+          <div class="flow-step"><span>02</span><i>V</i><strong>Ark-backed VTXOs</strong><small id="flow-vtxo-count">Live inventory</small></div>
+          <b>→</b>
+          <div class="flow-step accent"><span>03</span><i>W</i><strong>Wavelength settlement</strong><small>Path selected per quote</small></div>
+          <b>→</b>
+          <div class="flow-step"><span>04</span><i>⚡</i><strong>BOLT11 recipient</strong><small>No user-managed channels</small></div>
+        </div>
+
+        <div class="xray-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">Wallet substrate</p><h2>Live VTXO inventory</h2></div><span class="count-badge" id="vtxo-count">0</span></div>
+            <div class="mini-metrics" id="xray-balance"></div>
+            <div class="table-wrap"><table><thead><tr><th>Outpoint</th><th>Amount</th><th>Status</th><th>Exit</th></tr></thead><tbody id="vtxo-table"></tbody></table></div>
+            <p class="table-note">Cards are intentionally not shown here: no one-to-one card/VTXO mapping exists.</p>
+          </section>
+          <section class="panel payment-trace">
+            <p class="eyebrow">Latest gateway dispatch</p>
+            <div id="latest-payment" class="trace-empty">No agent payment dispatched yet.</div>
+          </section>
+        </div>
+
+        <section class="panel exit-panel">
+          <div><p class="eyebrow">Prove ownership / exit</p><h2>Preview the emergency path</h2><p>Normal use is cooperative Wavelength operation. In an emergency, the owner retains an explicit unilateral route back to on-chain Bitcoin. This demo calls <code>GetExitPlan</code> only—it never starts an exit.</p></div>
+          <div id="exit-plan" class="exit-result"><span>Select “Preview” beside a VTXO.</span></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-questions" hidden>
+        <div class="page-heading"><div><p class="eyebrow">Exploration, not endorsement</p><h1>Questions this demo surfaced</h1></div><p>These are design questions raised by the prototype, not announced Wavelength features or Lightning Labs positions.</p></div>
+        <div class="questions-grid">
+          <article><span>01</span><h2>Should delegation become native?</h2><p><b>Today:</b> card allowance → application-enforced.</p><p><b>Potential future:</b> allowance → VTXO/capability-enforced.</p><small>Could Ark support temporary or revocable authority over specific VTXOs?</small></article>
+          <article><span>02</span><h2>Should credentials have scopes?</h2><p>Lightning-invoice send only · budget limited · time limited · no exit · own activity only.</p><small>Could native wallet capabilities replace broad gateway spending authority?</small></article>
+          <article><span>03</span><h2>What does revocation mean mid-flight?</h2><p>New dispatch stops immediately. A payment already accepted by Wavelength stays visible and is reconciled to its durable terminal state.</p></article>
+          <article><span>04</span><h2>How private should wallet state be?</h2><p>An agent sees its own allowance and activity—not treasury balance, VTXOs, other cards, recovery state, or owner operations.</p></article>
+        </div>
+        <div class="threat-callout"><strong>The important consequence</strong><p>If the delegation gateway is compromised while it holds broad Wavelength spending authority, app-level card boundaries can be bypassed. The prototype makes that trust boundary explicit.</p></div>
+      </section>
+    </main>
+
+    <dialog id="card-dialog" class="modal">
+      <form method="dialog" class="modal-shell" id="card-form">
+        <div class="modal-heading"><div><p class="eyebrow">Delegate narrow authority</p><h2>New agent card</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+        <label>Agent name<input name="name" placeholder="Research Agent" maxlength="80" required /></label>
+        <div class="form-row"><label>Allowance <span>sats</span><input name="allowance_sat" type="number" min="1" placeholder="1000" required /></label><label>Maximum debit <span>sats / payment</span><input name="per_payment_limit_sat" type="number" min="1" placeholder="300" required /></label></div>
+        <label>Expires in<select name="ttl_seconds"><option value="1800">30 minutes</option><option value="3600">1 hour</option><option value="86400">24 hours</option><option value="604800">7 days</option></select></label>
+        <div class="rail-lock"><span>⚡</span><div><strong>Lightning invoice payments only</strong><small>The agent submits BOLT11. Wavelength chooses the internal path; unaccounted credit commitments fail closed.</small></div><i>LOCKED</i></div>
+        <p class="form-error" id="card-form-error"></p>
+        <button class="button primary wide" type="submit" value="default">Create agent card <span>→</span></button>
+      </form>
+    </dialog>
+
+    <dialog id="token-dialog" class="modal token-modal">
+      <div class="modal-shell">
+        <div class="success-check">✓</div><p class="eyebrow">Card created</p><h2 id="token-card-name">Agent token</h2>
+        <p>Copy this token now. The gateway stored only its HMAC-SHA256 hash and cannot show it again.</p>
+        <div class="token-box"><code id="raw-token"></code><button id="copy-token">Copy</button></div>
+        <div class="token-warning">Do not put this token in a URL, source file, log, or chat transcript.</div>
+        <button class="button primary wide" id="token-done">I saved it</button>
+      </div>
+    </dialog>
+
+    <dialog id="detail-dialog" class="modal detail-modal">
+      <div class="modal-shell" id="detail-content"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "wavelength-agent-expense-cards",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "node --watch server/index.ts",
+    "start": "node server/index.ts",
+    "test": "node --test --test-concurrency=1 tests/*.test.ts",
+    "test:unit": "node --test --test-concurrency=1 tests/config.test.ts tests/service.test.ts",
+    "test:integration": "node --test --test-concurrency=1 tests/http.test.ts",
+    "demo-agent": "node demo/agent.ts",
+    "wavelength:setup": "bash scripts/setup-wavelength.sh",
+    "wavelength:init": "bash scripts/init-signet-wallet.sh",
+    "demo": "bash scripts/run-demo.sh",
+    "check": "node --test --test-concurrency=1 tests/*.test.ts"
+  }
+}
